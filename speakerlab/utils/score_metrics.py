@@ -82,14 +82,19 @@ def compute_eer(fnr, fpr, scores=None):
 
     diff_pm_fa = fnr - fpr
     x1 = np.flatnonzero(diff_pm_fa >= 0)[0]
-    x2 = np.flatnonzero(diff_pm_fa < 0)[-1]
-    a = (fnr[x1] - fpr[x1]) / (fpr[x2] - fpr[x1] - (fnr[x2] - fnr[x1]))
+    # An exact crossing may be the first point, with no preceding threshold.
+    if diff_pm_fa[x1] == 0:
+        eer = fnr[x1]
+    else:
+        x2 = np.flatnonzero(diff_pm_fa < 0)[-1]
+        a = (fnr[x1] - fpr[x1]) / (fpr[x2] - fpr[x1] - (fnr[x2] - fnr[x1]))
+        eer = fnr[x1] + a * (fnr[x2] - fnr[x1])
 
     if scores is not None:
         score_sort = np.sort(scores)
-        return fnr[x1] + a * (fnr[x2] - fnr[x1]), score_sort[x1]
+        return eer, score_sort[x1]
 
-    return fnr[x1] + a * (fnr[x2] - fnr[x1])
+    return eer
 
 
 def compute_c_norm(fnr, fpr, p_target, c_miss=1, c_fa=1):
