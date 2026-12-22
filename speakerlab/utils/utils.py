@@ -100,9 +100,13 @@ def average_precision(scores, labels):
     scores = scores[sort_idx]
     labels = labels[sort_idx]
     tp_count = (labels==1).sum()
-    tp = labels.cumsum()
+    if len(scores) == 0:
+        return 0.0
+    # A score threshold selects the entire tied group at once.
+    ends = np.flatnonzero(np.r_[scores[1:] != scores[:-1], True])
+    tp = labels.cumsum()[ends]
     recall = tp / tp_count
-    precision = tp / (np.arange(len(labels)) + 1)
+    precision = tp / (ends + 1)
 
     recall = np.concatenate([[0], recall, [1]])
     precision = np.concatenate([[0], precision, [0]])
